@@ -1,0 +1,10 @@
+# Ambiente virtual do Python (cada um cria o seu)
+venv/
+.venv/
+
+# Arquivos temporários do Python
+__pycache__/
+*.pyc
+
+# Configurações locais do Claude
+.claude/

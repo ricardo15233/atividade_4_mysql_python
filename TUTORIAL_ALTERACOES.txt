@@ -1,0 +1,363 @@
+=====================================================================
+  TUTORIAL - ALTERAÇÕES NO CÓDIGO, UMA POR UMA
+  Projeto: Sistema de Cadastro de Alunos (CRUD)
+=====================================================================
+
+As linhas citadas são as do código ATUAL. Quando a linha mudou de
+lugar, aviso qual era a original.
+
+
+=====================================================================
+PARTE 1 - ALTERAÇÕES PARA O SISTEMA FUNCIONAR
+=====================================================================
+
+---------------------------------------------------------------------
+ALTERAÇÃO 1 - Instalar as bibliotecas
+---------------------------------------------------------------------
+Isso não muda nenhum arquivo do código. Foi um comando no terminal:
+
+    venv\Scripts\python.exe -m pip install streamlit mysql-connector-python
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 2 - modelos/create.py, linha 12
+---------------------------------------------------------------------
+O ERRO: o comando INSERT não dizia em qual tabela gravar.
+
+ANTES:
+    comando = 'INSERT INTO VALUES (%s, %s)'
+
+DEPOIS:
+    comando = 'INSERT INTO alunos (nome, peso) VALUES (%s, %s)'
+
+O QUE MUDOU: acrescentei "alunos" (a tabela) e "(nome, peso)" (as
+colunas). Cada %s é um espaço vazio que o Python preenche com o que o
+usuário digitou.
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 3 - modelos/update.py, linhas 12 e 13
+---------------------------------------------------------------------
+DOIS ERROS: a tabela estava errada (produto) e o comando juntava o
+texto digitado direto no SQL, o que é inseguro.
+
+ANTES:
+    comando = f'UPDATE produto SET preco = {valor} WHERE nome = "{produto}"'
+    cursor.execute(comando)
+
+DEPOIS:
+    comando = 'UPDATE alunos SET peso = %s WHERE nome = %s'
+    cursor.execute(comando, (valor, produto))
+
+O QUE MUDOU:
+  - "produto" virou "alunos", porque essa é a tabela que existe.
+  - "preco" virou "peso", porque aluno não tem preço.
+  - O "f" antes das aspas e os {valor} e {produto} saíram. No lugar
+    entraram os %s.
+  - Na linha 13, os valores passaram a ir SEPARADOS: (valor, produto).
+    É isso que protege contra a injeção de SQL.
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 4 - modelos/delete.py, linha 7 da versão original
+---------------------------------------------------------------------
+O ERRO: a lista vinha de uma tabela que não existe.
+
+ANTES:
+    comando = 'SELECT * FROM produto'
+
+DEPOIS (nesta etapa):
+    comando = 'SELECT * FROM alunos'
+
+Obs.: na Parte 2, essa linha foi substituída pela função
+tabela_alunos. Veja a Alteração 12.
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 5 - modelos/delete.py, linha 23
+---------------------------------------------------------------------
+O ERRO: apagar por ID usava a tabela errada.
+
+ANTES:
+    comando = 'DELETE FROM produto WHERE id = %s;'
+
+DEPOIS:
+    comando = 'DELETE FROM alunos WHERE id = %s;'
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 6 - modelos/delete.py, linha 34
+---------------------------------------------------------------------
+O ERRO: o comando estava pela metade. Não dizia de qual tabela apagar
+nem por qual coluna procurar.
+
+ANTES:
+    comando = 'DELETE %s;'
+
+DEPOIS:
+    comando = 'DELETE FROM alunos WHERE nome = %s;'
+
+LEITURA EM PORTUGUÊS: "apague da tabela alunos o registro onde o nome
+é ___".
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 7 - cursos_alunos.sql, linhas 89 a 108
+---------------------------------------------------------------------
+O ERRO: no final, o arquivo ligava os alunos à tabela "cursos", mas
+essa tabela nunca era criada.
+
+ANTES (linha 89):
+    -- (Mantenha a criação da tabela cursos e os inserts dela aqui...)
+
+DEPOIS (linhas 89 a 108):
+    -- Tabela cursos (necessária para a chave estrangeira)
+    DROP TABLE IF EXISTS `cursos`;
+
+    CREATE TABLE `cursos` (
+      `idcurso` int NOT NULL,
+      `nome` varchar(30) NOT NULL,
+      PRIMARY KEY (`idcurso`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+    INSERT INTO `cursos` VALUES
+    (1,'HTML5'),(2,'Algoritmos'),(3,'Photoshop'),(4,'PHP'),(5,'Java'),
+    ...
+    (26,'Magento'),(27,'Modelagem de Dados'),(28,'HTML4'),(29,'PHP7'),(30,'PHP4');
+
+O QUE CADA PARTE FAZ:
+  - DROP TABLE IF EXISTS: se a tabela já existir, apaga para começar
+    do zero.
+  - CREATE TABLE: cria a tabela com duas colunas, o número do curso e
+    o nome.
+  - PRIMARY KEY: o número do curso não pode se repetir.
+  - INSERT INTO: cadastra os 30 cursos.
+
+A ligação com os alunos (ALTER TABLE) continua no final, agora na
+LINHA 111. Ela precisa vir depois, porque só se pode apontar para uma
+tabela que já existe.
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 8 - Reparo do MySQL (fora do projeto)
+---------------------------------------------------------------------
+Isso não foi uma mudança no código, e sim na instalação do XAMPP.
+Estes foram os comandos, na ordem:
+
+    1. Backup
+       copy C:\xampp\mysql\data\mysql\db.* C:\xampp\mysql\backup_db_<data>\
+
+    2. Pôr o índice reserva no lugar do que estava estragado
+       copy C:\xampp\mysql\backup\mysql\db.MAI C:\xampp\mysql\data\mysql\db.MAI
+
+    3. Reconstruir o índice a partir dos dados
+       aria_chk.exe -r mysql\db
+
+
+=====================================================================
+PARTE 2 - MELHORIAS DO PDF
+=====================================================================
+
+---------------------------------------------------------------------
+ALTERAÇÃO 9 - app.py, linha 19 (título principal)
+---------------------------------------------------------------------
+ANTES:
+    st.title("Sistema de Cadastro com CRUD")
+
+DEPOIS:
+    st.title("Sistema de Cadastro de Alunos")
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 10 - app.py, linha 21 (opções do menu)
+---------------------------------------------------------------------
+ANTES:
+    menu = ['Create', 'Read', 'Update', 'Delete', 'Sair']
+
+DEPOIS:
+    menu = ['Cadastrar Novo Aluno', 'Consultar Alunos', 'Editar Cadastro', 'Remover Aluno', 'Sair']
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 11 - app.py, linhas 24 a 43 (testes do menu e subtítulos)
+---------------------------------------------------------------------
+Como os nomes do menu mudaram, os "if" que verificam a escolha também
+precisaram mudar. Se não mudassem, nenhuma tela abriria.
+
+  Linha | Antes                                  | Depois
+  ------+----------------------------------------+--------------------------------------------
+   24   | if choice == 'Create':                 | if choice == 'Cadastrar Novo Aluno':
+   25   | st.subheader("Inserir novo registro")  | st.subheader("Cadastrar Novo Aluno")
+   28   | elif choice == 'Read':                 | elif choice == 'Consultar Alunos':
+   29   | st.subheader("Visualizar registros")   | st.subheader("Consultar Alunos")
+   32   | elif choice == 'Update':               | elif choice == 'Editar Cadastro':
+   33   | st.subheader("Atualizar registro")     | st.subheader("Editar Cadastro")
+   42   | elif choice == 'Delete':               | elif choice == 'Remover Aluno':
+   43   | st.subheader("Excluir registro")       | st.subheader("Remover Aluno")
+
+ATENÇÃO: o texto da linha 21 e o texto dos "if" precisam ser
+IDÊNTICOS, letra por letra.
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 12 - modelos/read.py (arquivo reescrito)
+---------------------------------------------------------------------
+ANTES (o arquivo inteiro):
+    import streamlit as st
+
+    def Read(cursor, conexao):
+        st.write("Listando todos os produtos:")
+        comando = f'SELECT * FROM alunos'
+        cursor.execute(comando)
+        resultado = cursor.fetchall() # ler o banco de dados
+        st.write(resultado)
+
+DEPOIS, PARTE POR PARTE:
+
+Linha 2 - importa o pandas, o "Excel do Python":
+    import pandas as pd
+
+Linhas 4 a 14 - um "dicionário de tradução" dos nomes técnicos das
+colunas para nomes bonitos:
+    COLUNAS = {
+        'id': 'ID',
+        'nome': 'Nome',
+        'profissao': 'Profissão',
+        'nascimento': 'Nascimento',
+        'sexo': 'Sexo',
+        'peso': 'Peso',
+        'altura': 'Altura',
+        'nacionalidade': 'Nacionalidade',
+        'cursopreferido': 'Curso Preferido',
+    }
+
+Linhas 17 a 23 - a nova função que monta a tabela:
+    def tabela_alunos(cursor):
+        cursor.execute('SELECT * FROM alunos')                  # linha 19: busca todos os alunos
+        colunas = [c[0] for c in cursor.description]            # linha 20: pega os nomes das colunas
+        df = pd.DataFrame(cursor.fetchall(), columns=colunas)   # linha 21: monta a tabela
+        df['nascimento'] = pd.to_datetime(df['nascimento']).dt.strftime('%d/%m/%Y')  # linha 22: data brasileira
+        return df.rename(columns=COLUNAS)                       # linha 23: troca os cabeçalhos
+
+O mais importante está na LINHA 22: '%d/%m/%Y' quer dizer DIA/MÊS/ANO.
+
+Linhas 26 a 32 - a tela de consulta:
+    def Read(cursor, conexao):
+        st.write("Relatório de Alunos Matriculados")   # linha 27: texto novo (era "produtos")
+        df = tabela_alunos(cursor)                     # linha 28: usa a função nova
+        if df.empty:                                   # linha 29: se não houver alunos...
+            st.write("Nenhum aluno encontrado.")
+        else:
+            st.dataframe(df, hide_index=True)          # linha 32: mostra a tabela (era st.write)
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 13 - modelos/create.py (textos)
+---------------------------------------------------------------------
+  Linha | Antes                                               | Depois
+  ------+-----------------------------------------------------+------------------------------------------------------
+   4    | "Cadastro de novo produto"                          | "Cadastro de novo aluno"
+   6    | 'Informe o nome do produto:'                        | 'Informe o nome do aluno:'
+   8    | preco = st.number_input('Informe o valor do         | peso = st.number_input('Informe o peso do aluno
+        |   produto:', ...)                                   |   (kg):', ...)
+   10   | st.button('Cadastrar Produto')                      | st.button('Cadastrar Aluno')
+   11   | if nome and preco > 0:                              | if nome and peso > 0:
+   13   | (nome, preco)                                       | (nome, peso)
+   15   | 'Produto cadastrado com sucesso.'                   | 'Aluno cadastrado com sucesso.'
+   17   | "...e um preço maior que zero."                     | "...e um peso maior que zero."
+
+Repare que a VARIÁVEL "preco" também virou "peso" nas linhas 8, 11 e
+13. Ela precisa ter o mesmo nome em todos os lugares.
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 14 - modelos/update.py (textos e campo de peso)
+---------------------------------------------------------------------
+  Linha | Antes                                               | Depois
+  ------+-----------------------------------------------------+------------------------------------------------------
+   4    | "Atualizar o preço de um produto:"                  | "Atualizar o peso de um aluno:"
+   6    | produto = st.text_input('Digite o nome do produto:')| aluno = st.text_input('Digite o nome do aluno:')
+   8    | valor = st.number_input(..., min_value=0, step=1)   | peso = st.number_input('...peso do aluno (kg):',
+        |                                                     |   min_value=0.0, step=0.01, format="%.2f")
+   10   | 'Atualizar Produto'                                 | 'Atualizar Aluno'
+   11   | if produto and valor > 0:                           | if aluno and peso > 0:
+   13   | (valor, produto)                                    | (peso, aluno)
+   15   | 'O preço do produto ...'                            | 'O peso do aluno {aluno} foi atualizado para
+        |                                                     |   {peso:.2f} kg.'
+   17   | "...produto válido..."                              | "...aluno válido..."
+
+LINHA 8 EM DETALHE: antes, "min_value=0, step=1" só aceitava números
+inteiros (70, 71...). Com "0.0", "0.01" e "%.2f", passa a aceitar peso
+com vírgula, como 70,50.
+
+
+---------------------------------------------------------------------
+ALTERAÇÃO 15 - modelos/delete.py (tabela bonita e textos)
+---------------------------------------------------------------------
+Linha 3 (nova) - importa a função criada no read.py, para não repetir
+código:
+    from modelos.read import tabela_alunos
+
+Linhas 8 a 15 - a lista de alunos antes de apagar.
+
+ANTES:
+    if ver_lista == 'Sim':
+        comando = 'SELECT * FROM produto'
+        cursor.execute(comando)
+        resultado = cursor.fetchall()
+        if resultado:
+            st.write("Lista de Produtos:")
+            st.table(resultado)
+        else:
+            st.write("Nenhum produto encontrado.")
+
+DEPOIS:
+    if ver_lista == 'Sim':
+        df = tabela_alunos(cursor)                # linha 9: uma linha só no lugar de três
+        if not df.empty:
+            st.write("Lista de Alunos:")          # linha 12
+            st.dataframe(df, hide_index=True)     # linha 13
+        else:
+            st.write("Nenhum aluno encontrado.")  # linha 15
+
+OUTROS TEXTOS:
+  Linha     | Antes                                       | Depois
+  ----------+---------------------------------------------+---------------------------------------------
+   6        | '...lista de produtos antes de apagar?'     | '...lista de alunos antes de apagar?'
+   20, 24   | id_produto                                  | id_aluno
+   26       | 'Produto com ID deletado...'                | 'Aluno com ID deletado...'
+   31,33,35 | nome_produto                                | nome_aluno
+   37       | 'Produto com nome deletado...'              | 'Aluno com nome deletado...'
+
+
+=====================================================================
+RESUMO POR ARQUIVO
+=====================================================================
+
+  app.py             -> Linhas 19, 21, 24, 25, 28, 29, 32, 33, 42, 43:
+                        títulos e menu
+
+  modelos/create.py  -> Linha 12: SQL corrigido.
+                        Linhas 4 a 17: textos e "preco" virou "peso"
+
+  modelos/read.py    -> Reescrito: pandas, cabeçalhos e data DD/MM/AAAA
+
+  modelos/update.py  -> Linhas 12 e 13: SQL seguro.
+                        Linhas 4 a 17: textos e peso decimal
+
+  modelos/delete.py  -> Linhas 23 e 34: SQL corrigido. Linha 3: import.
+                        Linhas 8 a 15: tabela
+
+  cursos_alunos.sql  -> Linhas 89 a 108: tabela "cursos" criada
+
+
+=====================================================================
+COMO RODAR O SISTEMA
+=====================================================================
+
+  1. Abra o painel do XAMPP e clique em "Start" no MySQL.
+  2. No terminal, dentro da pasta do projeto, rode:
+
+        venv\Scripts\python.exe -m streamlit run app.py
+
+  3. O navegador abre sozinho em http://localhost:8501
